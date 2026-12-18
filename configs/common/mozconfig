@@ -20,7 +20,7 @@ ac_add_options --with-distribution-id=app.aqura
 # ac_add_options --enable-linker=gold
 
 # Misc
-export MOZ_SOURCE_REPO=https://github.com/aqura-browser/aqura
+export MOZ_SOURCE_REPO=https://github.com/slixw/aqura
 export MOZ_SOURCE_CHANGESET=${changeset}
 export MOZ_INCLUDE_SOURCE_INFO=1
 

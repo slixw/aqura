@@ -22,7 +22,7 @@
       "release": {
         "displayVersion": "1.0.0",
         "github": {
-          "repo": "aqura-browser/aqura"
+          "repo": "slixw/aqura"
         },
         "archives": {
           "windows": "windows.mar",
@@ -42,7 +42,7 @@
       "release": {
         "displayVersion": "1.0.0t",
         "github": {
-          "repo": "aqura-browser/aqura"
+          "repo": "slixw/aqura"
         }
       }
     }

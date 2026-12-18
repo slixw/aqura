@@ -210,19 +210,19 @@ BRAND_REPLACEMENTS = {
 
 URL_REPLACEMENTS = {
     "https://zen-browser.app/whatsnew?v=%VERSION%":
-        "https://github.com/aqura-browser/aqura/releases",
+        "https://github.com/slixw/aqura/releases",
     "https://zen-browser.app/welcome/": "",
     "https://zen-browser.app/privacy-policy/": "",
     "https://zen-browser.app/download/":
-        "https://github.com/aqura-browser/aqura/releases",
+        "https://github.com/slixw/aqura/releases",
     "https://zen-browser.app/release-notes/latest/":
-        "https://github.com/aqura-browser/aqura/releases",
+        "https://github.com/slixw/aqura/releases",
     "https://zen-browser.app/whatsnew/":
-        "https://github.com/aqura-browser/aqura/releases",
+        "https://github.com/slixw/aqura/releases",
     "https://www.zen-browser.app/release-notes/%VERSION%/":
-        "https://github.com/aqura-browser/aqura/releases",
+        "https://github.com/slixw/aqura/releases",
     "https://zen-browser.app/release-notes/%VERSION%/":
-        "https://github.com/aqura-browser/aqura/releases",
+        "https://github.com/slixw/aqura/releases",
 }
 
 
@@ -409,7 +409,7 @@ def prepare_tree(source: Path, work_root: Path, branding: Path,
         ("Profile=zen", "Profile=aqura"),
         ("Version=1.27b", f"Version={version}"),
         ("https://github.com/zen-browser/desktop",
-         "https://github.com/aqura-browser/aqura"),
+         "https://github.com/slixw/aqura"),
         ("https://updates.zen-browser.app/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml",
          "https://updates.aqura.invalid/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml"),
     ]
@@ -417,7 +417,7 @@ def prepare_tree(source: Path, work_root: Path, branding: Path,
     patch_ini_file(app / "browser" / "application.ini", app_ini)
     patch_ini_file(app / "platform.ini", [
         ("https://github.com/zen-browser/desktop",
-         "https://github.com/aqura-browser/aqura"),
+         "https://github.com/slixw/aqura"),
     ])
     patch_ini_file(app / "updater.ini", [
         ("Title=Zen Update", "Title=Aqura Update"),
