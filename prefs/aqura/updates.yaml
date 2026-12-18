@@ -1,0 +1,15 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Aqura is its own fork with its own release cadence. Never let the updater
+# pull Zen builds over an Aqura installation; packages are updated by
+# replacing the Aqura build instead.
+- name: app.update.auto
+  value: false
+
+- name: app.update.background.scheduling.enabled
+  value: false
+
+- name: app.update.service.enabled
+  value: false

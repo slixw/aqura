@@ -1,0 +1,71 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Aqura performance defaults.
+#
+# Every pref here is either read by Gecko 162 or documented by Mozilla /
+# Betterfox, and changes a real hot path. We deliberately do NOT include
+# placebo tweaks, GC tuning that fights Mozilla's defaults, or anything that
+# disables a Zen/Aqura feature (animations, acrylic, tabs, workspaces, ...).
+#
+# Most values are modest multiples of the stock defaults, chosen to help on
+# both 8 GB laptops and 32 GB desktops without causing runaway memory use.
+
+# --- Rendering & text -------------------------------------------------------
+
+# Skia glyph cache in MiB (default 5). Text-heavy pages re-rasterize less.
+- name: gfx.content.skia-font-cache-size
+  value: 20
+
+# GPU Canvas2D cache in MiB (default 256).
+- name: gfx.canvas.accelerated.cache-size
+  value: 512
+
+# Decode image data in larger chunks (default 16384 bytes).
+- name: image.mem.decode_bytes_at_a_time
+  value: 32768
+
+# --- Page loading & caches --------------------------------------------------
+
+# Reflow timer in microseconds (default 120000). Slightly more responsive
+# first paint while loading without thrashing layout.
+- name: content.notify.interval
+  value: 100000
+
+# Memory cache for decoded images / chrome (KiB). Default auto-tunes to
+# 32768 on 8 GB+ machines; 65536 keeps more hot images around.
+- name: browser.cache.memory.capacity
+  value: 65536
+
+# Preload more disk-cache chunks ahead of the reader (default 4).
+- name: browser.cache.disk.preload_chunk_count
+  value: 8
+
+# --- Network ----------------------------------------------------------------
+
+# Larger, more numerous network buffers (defaults 32768 / 24).
+- name: network.buffer.cache.size
+  value: 65535
+
+- name: network.buffer.cache.count
+  value: 48
+
+# Connection ceilings (defaults 900 / 6 / 3 / 10). These are upper bounds,
+# not preallocated sockets, so they only take effect on busy pages.
+- name: network.http.max-connections
+  value: 1800
+
+- name: network.http.max-persistent-connections-per-server
+  value: 10
+
+- name: network.http.max-urgent-start-excessive-connections-per-host
+  value: 5
+
+- name: network.http.request.max-start-delay
+  value: 5
+
+# Keep DNS answers for an hour (default 60 s) to avoid repeat lookups while
+# browsing. TRR/DoH users keep their resolver's own TTL.
+- name: network.dnsCacheExpiration
+  value: 3600
