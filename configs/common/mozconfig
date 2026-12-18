@@ -4,23 +4,23 @@
 
 # Browser branding
 ac_add_options --with-app-name=${binName}
-ac_add_options --with-app-basename=Zen
+ac_add_options --with-app-basename=Aqura
 
 # Localization (Must be an absolute path)
 ac_add_options --with-l10n-base="${topsrcdir}/browser/locales"
 
-export MOZ_APP_BASENAME=Zen
+export MOZ_APP_BASENAME=Aqura
 export MOZ_BRANDING_DIRECTORY=${brandingDir}
 export MOZ_OFFICIAL_BRANDING_DIRECTORY=${brandingDir}
 
-ac_add_options --with-distribution-id=app.zen-browser
+ac_add_options --with-distribution-id=app.aqura
 
 # Uncomment if builds are too resource hungry
 # mk_add_options MOZ_MAKE_FLAGS="-j4"
 # ac_add_options --enable-linker=gold
 
 # Misc
-export MOZ_SOURCE_REPO=https://github.com/zen-browser/desktop
+export MOZ_SOURCE_REPO=https://github.com/aqura-browser/aqura
 export MOZ_SOURCE_CHANGESET=${changeset}
 export MOZ_INCLUDE_SOURCE_INFO=1
 
@@ -62,7 +62,18 @@ if test "$ZEN_RELEASE"; then
     ac_add_options --enable-bootstrap=-sccache
   fi
 
-  ac_add_options --enable-optimize
+  # Aqura: PGO already forces -O3 on Linux, but non-PGO builds would stay at
+  # -O2. Ask for -O3 explicitly and allow optional micro-architecture tuning
+  # (AQURA_MARCH=x86-64-v2|x86-64-v3|native) for release builds.
+  if test "$(uname -s)" = "Linux"; then
+    if test -n "$AQURA_MARCH"; then
+      ac_add_options --enable-optimize="-O3 -march=$AQURA_MARCH"
+    else
+      ac_add_options --enable-optimize="-O3"
+    fi
+  else
+    ac_add_options --enable-optimize
+  fi
 
   ac_add_options --enable-release
   ac_add_options --disable-debug
