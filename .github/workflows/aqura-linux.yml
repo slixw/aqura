@@ -1,0 +1,280 @@
+name: Aqura Linux Build
+
+# Standalone Linux x86_64 build for the Aqura fork.
+#
+# Adapted from upstream Zen's linux-release-build.yml / build.yml, but
+# self-contained so it works in a personal fork:
+#   * no Zen-org secrets are required (API keys are optional)
+#   * no Blacksmith runners by default (use the `runner` input if you have one)
+#   * a fresh MAR signing key is generated per run (Aqura updates are
+#     disabled by default, so this only matters if you enable them)
+#
+# A full PGO+LTO Gecko build needs roughly 30 GB of disk and several hours
+# on a 4-vCPU runner. Expect long runs unless you supply a bigger runner.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Aqura display version"
+        required: true
+        default: "1.0.0"
+        type: string
+      create_release:
+        description: "Publish a GitHub release with the build artifacts"
+        required: false
+        default: false
+        type: boolean
+      disable_pgo:
+        description: "Build without PGO (faster, slightly slower browser)"
+        required: false
+        default: false
+        type: boolean
+      march:
+        description: "Optional -march for AQURA_MARCH (x86-64-v2, x86-64-v3, native). Empty = baseline x86-64."
+        required: false
+        default: ""
+        type: string
+      runner:
+        description: "Runner label for the build job"
+        required: false
+        default: "ubuntu-latest"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Linux x86_64
+    runs-on: ${{ inputs.runner }}
+    env:
+      AQURA_MARCH: ${{ inputs.march }}
+      SURFER_COMPAT: x86_64
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Setup Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Install system dependencies
+        run: |
+          set -x
+          sudo apt-get update --fix-missing
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-pip dos2unix yasm nasm build-essential libgtk2.0-dev libpython3-dev m4 uuid libasound2-dev libcurl4-openssl-dev libdbus-1-dev libdrm-dev libdbus-glib-1-dev libgtk-3-dev libpulse-dev libx11-xcb-dev libxt-dev xvfb lld llvm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Load Surfer CI setup
+        run: npm run surfer -- ci --brand release --display-version ${{ inputs.version }}
+
+      - name: Download Firefox source and dependencies
+        run: npm run download
+
+      - name: Fix Rust version
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain $(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          source $HOME/.cargo/env
+          rustup target add x86_64-unknown-linux-gnu
+
+      - name: Fetch site search dump
+        run: sh scripts/fetch-site-search-dump.sh
+
+      - name: Import
+        env:
+          SURFER_CERT_PATCH_ISSUER: ${{ secrets.SURFER_CERT_PATCH_ISSUER }}
+          SURFER_CERT_PATCH_NAME: ${{ secrets.SURFER_CERT_PATCH_NAME }}
+          SURFER_CERT_PATCH_NAME_PREV: ${{ secrets.SURFER_CERT_PATCH_NAME_PREV }}
+          SURFER_CERT_PATCH_ISSUER_PREV: ${{ secrets.SURFER_CERT_PATCH_ISSUER_PREV }}
+        run: |
+          . "$HOME/.cargo/env"
+          npm run import
+
+      - name: Build language packs
+        run: sh scripts/download-language-packs.sh
+
+      - name: Bootstrap
+        run: |
+          cd engine
+          export SURFER_PLATFORM="linux"
+          ./mach --no-interactive bootstrap --application-choice browser
+          cd ..
+
+      # Aqura must not ship upstream Zen's embedded MAR signing key.
+      # Generate a fresh one for this run; release-build.sh imports it.
+      - name: Generate fresh MAR signing key
+        run: bash scripts/mar_sign.sh -g
+
+      - name: Build (PGO stage 1 - generate)
+        if: ${{ !inputs.disable_pgo }}
+        env:
+          ZEN_RELEASE_BRANCH: release
+          ZEN_GA_GENERATE_PROFILE: 1
+          ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
+          ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
+          ZEN_GOOGLE_CALENDAR_API_KEY: ${{ secrets.ZEN_GOOGLE_CALENDAR_API_KEY }}
+          ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
+        run: |
+          export SURFER_PLATFORM="linux"
+          bash .github/workflows/src/release-build.sh
+
+      - name: Generate PGO profile data
+        if: ${{ !inputs.disable_pgo }}
+        run: |
+          set -x
+          export DISPLAY=:2
+          export LLVM_PROFDATA="$HOME/.mozbuild/clang/bin/llvm-profdata"
+          export JARLOG_FILE=en-US.log
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export MOZ_WEBRENDER=1
+          mkdir -p "$HOME/artifact"
+          cd engine
+          ./mach python ../scripts/download_pgo_extended_corpus.py
+          ./mach package
+          ./mach python build/pgo/profileserver.py --extended-corpus ./pgo-extended-corpus
+          mv merged.profdata "$HOME/artifact/merged.profdata"
+          mv en-US.log "$HOME/artifact/en-US.log"
+
+      - name: Build
+        env:
+          ZEN_RELEASE_BRANCH: release
+          ZEN_GA_DISABLE_PGO: ${{ inputs.disable_pgo && '1' || '' }}
+          ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
+          ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
+          ZEN_GOOGLE_CALENDAR_API_KEY: ${{ secrets.ZEN_GOOGLE_CALENDAR_API_KEY }}
+          ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
+        run: |
+          export SURFER_PLATFORM="linux"
+          bash .github/workflows/src/release-build.sh
+
+      - name: Package
+        env:
+          ZEN_GA_DISABLE_PGO: true
+        run: |
+          export SURFER_PLATFORM="linux"
+          export ZEN_RELEASE=1
+          npm run package
+
+      - name: Rename artifacts
+        run: |
+          ls dist
+          if ls dist/aqura-*.tar.xz >/dev/null 2>&1; then
+            mv dist/aqura-*.tar.xz aqura.linux-x86_64.tar.xz
+          else
+            mv dist/zen-*.tar.xz aqura.linux-x86_64.tar.xz
+          fi
+
+      - name: Upload build artifact (binary)
+        uses: actions/upload-artifact@v4
+        with:
+          retention-days: 5
+          name: aqura.linux-x86_64.tar.xz
+          path: ./aqura.linux-x86_64.tar.xz
+
+  appimage:
+    name: AppImage build - Linux x86_64
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install libfuse2 desktop-file-utils appstream zsync
+
+      - name: Download Linux build
+        uses: actions/download-artifact@v4
+        with:
+          name: aqura.linux-x86_64.tar.xz
+
+      - name: Execute AppImage build
+        run: |
+          set -eux
+          export ARCH=x86_64
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          UPINFO="gh-releases-zsync|$GITHUB_REPOSITORY_OWNER|$REPO_NAME|latest|aqura-$ARCH.AppImage.zsync"
+          rm build/AppDir/.DirIcon || true
+          cp configs/branding/release/logo128.png build/AppDir/usr/share/icons/hicolor/128x128/apps/aqura.png
+          cp configs/branding/release/logo128.png build/AppDir/aqura.png && ln -s aqura.png build/AppDir/.DirIcon
+
+          sed -i -e 's/\$VERSION/${{ inputs.version }}/g' build/AppDir/aqura.desktop
+
+          APPDIR=build/AppDir
+          tar -xvf *.tar.* && rm -rf *.tar.*
+          mv aqura/* $APPDIR/
+          wget "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          wget "https://github.com/VHSgunzo/uruntime/releases/latest/download/uruntime-appimage-squashfs-lite-$ARCH"
+          chmod +x *.AppImage
+          chmod +x ./uruntime-appimage-squashfs-lite-"$ARCH"
+          chmod +x ./build/AppDir/AppRun
+
+          # keep the uruntime mountpoint (massively speeds up launch time)
+          sed -i 's|URUNTIME_MOUNT=[0-9]|URUNTIME_MOUNT=0|' ./uruntime-appimage-squashfs-lite-"$ARCH"
+
+          echo "AppDir: $APPDIR"
+          ./appimagetool-x86_64.AppImage -u "$UPINFO" "$APPDIR" aqura-"$ARCH".AppImage --runtime-file ./uruntime-appimage-squashfs-lite-"$ARCH"
+          mkdir dist
+          mv aqura*AppImage* dist/.
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          retention-days: 5
+          name: aqura-x86_64.AppImage
+          path: ./dist/aqura-x86_64.AppImage
+
+      - name: Upload artifact (ZSync)
+        uses: actions/upload-artifact@v4
+        with:
+          retention-days: 5
+          name: aqura-x86_64.AppImage.zsync
+          path: ./dist/aqura-x86_64.AppImage.zsync
+
+  release:
+    name: Release
+    if: ${{ inputs.create_release }}
+    runs-on: ubuntu-latest
+    needs: [build, appimage]
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          TAG="v${{ inputs.version }}"
+          FILES=$(find artifacts -type f \( -name 'aqura.linux-x86_64.tar.xz' -o -name 'aqura-x86_64.AppImage' -o -name 'aqura-x86_64.AppImage.zsync' \) | sort)
+          echo "Publishing $TAG with:"
+          echo "$FILES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $FILES --clobber
+          else
+            gh release create "$TAG" $FILES \
+              --title "Aqura $TAG" \
+              --target "$GITHUB_SHA" \
+              --notes "Aqura optimized Zen/Firefox build. See docs/OPTIMIZATIONS.md in the repository for changes."
+          fi
