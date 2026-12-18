@@ -8,6 +8,12 @@
 
 ### `Zen Browser`
 
+> **Aqura fork:** This checkout is **Aqura**, an optimized fork of Zen Browser.
+> Same features and polish, with performance defaults, `-O3`/PGO build tweaks,
+> and cheaper UI paths. See [`docs/OPTIMIZATIONS.md`](./docs/OPTIMIZATIONS.md)
+> for details and `scripts/build-aqura-from-release.py` for a runnable build
+> from an official Zen tarball without compiling Gecko.
+
 [![Downloads](https://img.shields.io/github/downloads/zen-browser/desktop/total.svg)](https://github.com/zen-browser/desktop/releases)
 [![Crowdin](https://badges.crowdin.net/zen-browser/localized.svg)](https://crowdin.com/project/zen-browser)
 [![Zen Release builds](https://github.com/zen-browser/desktop/actions/workflows/build.yml/badge.svg?branch=stable)](https://github.com/zen-browser/desktop/actions/workflows/build.yml)

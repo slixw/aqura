@@ -1,8 +1,8 @@
 {
-  "name": "Zen Browser",
-  "vendor": "Zen OSS Team",
-  "appId": "zen",
-  "binaryName": "zen",
+  "name": "Aqura Browser",
+  "vendor": "Aqura Contributors",
+  "appId": "aqura",
+  "binaryName": "aqura",
   "version": {
     "product": "firefox",
     "version": "162.0.1",
@@ -15,14 +15,14 @@
   "addons": {},
   "brands": {
     "release": {
-      "backgroundColor": "#282A33",
-      "brandShorterName": "Zen",
-      "brandShortName": "Zen",
-      "brandFullName": "Zen Browser",
+      "backgroundColor": "#0C2237",
+      "brandShorterName": "Aqura",
+      "brandShortName": "Aqura",
+      "brandFullName": "Aqura Browser",
       "release": {
-        "displayVersion": "1.27.1b",
+        "displayVersion": "1.0.0",
         "github": {
-          "repo": "zen-browser/desktop"
+          "repo": "aqura-browser/aqura"
         },
         "archives": {
           "windows": "windows.mar",
@@ -35,14 +35,14 @@
       }
     },
     "twilight": {
-      "backgroundColor": "#282A33",
-      "brandShorterName": "Zen",
-      "brandShortName": "Twilight",
-      "brandFullName": "Zen Twilight",
+      "backgroundColor": "#0C2237",
+      "brandShorterName": "Aqura",
+      "brandShortName": "Aqura Twilight",
+      "brandFullName": "Aqura Twilight",
       "release": {
-        "displayVersion": "1.28t",
+        "displayVersion": "1.0.0t",
         "github": {
-          "repo": "zen-browser/desktop"
+          "repo": "aqura-browser/aqura"
         }
       }
     }
@@ -53,5 +53,5 @@
     ],
     "licenseType": "MPL-2.0"
   },
-  "updateHostname": "updates.zen-browser.app"
+  "updateHostname": "updates.aqura.invalid"
 }
