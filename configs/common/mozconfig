@@ -65,6 +65,10 @@ if test "$ZEN_RELEASE"; then
   # Aqura: PGO already forces -O3 on Linux, but non-PGO builds would stay at
   # -O2. Ask for -O3 explicitly and allow optional micro-architecture tuning
   # (AQURA_MARCH=x86-64-v2|x86-64-v3|native) for release builds.
+  # Aqura: Mozilla defaults Rust to opt-level 2 even for optimized builds
+  # (engine build/moz.configure/rust.configure). Raise it to 3 to match the
+  # C++ -O3 request; the cost is longer Rust compile times in CI.
+  export RUSTC_OPT_LEVEL=3
   if test "$(uname -s)" = "Linux"; then
     if test -n "$AQURA_MARCH"; then
       ac_add_options --enable-optimize="-O3 -march=$AQURA_MARCH"

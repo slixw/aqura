@@ -26,6 +26,12 @@
 - name: image.mem.decode_bytes_at_a_time
   value: 32768
 
+# Decoded-image cache (default 20 MiB in StaticPrefList.yaml). The dynamic
+# default overrides the static one, same mechanism Zen uses for
+# gfx.webrender.compositor in prefs/firefox/performance.yaml.
+- name: image.cache.size
+  value: 41943040
+
 # --- Page loading & caches --------------------------------------------------
 
 # Reflow timer in microseconds (default 120000). Slightly more responsive

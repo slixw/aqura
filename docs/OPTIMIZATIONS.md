@@ -12,6 +12,13 @@ only user-visible branding changed to Aqura.
   builds already forced `-O3` on Linux, but non-PGO builds stayed at `-O2`.
   Aqura requests `-O3` explicitly. Set `AQURA_MARCH=x86-64-v2`,
   `x86-64-v3`, or `native` for an optional micro-architecture tune.
+- **Rust opt-level 3** (`RUSTC_OPT_LEVEL=3`, same file). Verified in the
+  downloaded engine (`build/moz.configure/rust.configure`): Mozilla defaults
+  Rust to opt-level 2 even with optimizations on, while C++ gets `-O3`.
+  Stylo/WebRender are Rust, so this closes that gap at the cost of longer
+  Rust compile times. (BOLT has no `--enable-bolt` option in Gecko 162, and
+  jemalloc + Rust `codegen-units=1` are already on by default — checked in
+  `engine/build/moz.configure/`, so they are not duplicated here.)
 - **PGO + cross/full LTO** are kept from upstream
   (`configs/linux/mozconfig`, `ZEN_RELEASE`). The GitHub workflow in
   `.github/workflows/aqura-linux.yml` runs the same two-stage PGO build.
@@ -29,6 +36,7 @@ the workloads they target (upper bounds, not preallocation):
 | `gfx.content.skia-font-cache-size` | 5 MiB | 20 | text-heavy pages re-rasterize less |
 | `gfx.canvas.accelerated.cache-size` | 256 MiB | 512 | fewer Canvas2D cache evictions |
 | `image.mem.decode_bytes_at_a_time` | 16384 | 32768 | faster large-image decode |
+| `image.cache.size` | 20 MiB | 40 MiB | decoded images stay cached longer |
 | `content.notify.interval` | 120000 µs | 100000 | slightly snappier first paint |
 | `browser.cache.memory.capacity` | auto | 65536 KiB | more hot images stay cached on 8 GB+ machines |
 | `browser.cache.disk.preload_chunk_count` | 4 | 8 | reads ahead of the disk cache |
