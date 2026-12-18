@@ -278,7 +278,8 @@
     outline-offset: var(--zen-urlbar-outline-offset) !important;
 
     @media -moz-pref("zen.theme.acrylic-urlbar") and (not (prefers-reduced-transparency: reduce))  {
-      backdrop-filter: blur(40px) !important;
+      /* Aqura: 24px acrylic instead of 40px; same look, cheaper compositing. */
+      backdrop-filter: blur(24px) !important;
     }
   }
 

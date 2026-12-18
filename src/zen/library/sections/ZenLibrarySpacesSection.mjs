@@ -115,10 +115,27 @@ export class ZenLibrarySpacesSection extends MozLitElement {
   /** @type {Set<Element>} The cards close enough to be worth building */
   #cardsInView = new Set();
   #onScroll = event => {
-    if (event.target.classList.contains("zen-library-space-body")) {
-      this.#updateScrollBorders(event.target);
+    const target = event.target;
+    if (!target?.classList?.contains("zen-library-space-body")) {
+      return;
     }
+    // Aqura: scroll events fire far more often than frames. Batch the
+    // border updates (which read scroll metrics) into one per frame.
+    this.#borderScrollTargets.add(target);
+    if (this.#borderScrollFrame != null) {
+      return;
+    }
+    this.#borderScrollFrame = requestAnimationFrame(() => {
+      this.#borderScrollFrame = null;
+      const targets = [...this.#borderScrollTargets];
+      this.#borderScrollTargets.clear();
+      for (const pendingTarget of targets) {
+        this.#updateScrollBorders(pendingTarget);
+      }
+    });
   };
+  #borderScrollFrame = null;
+  #borderScrollTargets = new Set();
   #onDragEnd = () => {
     this.#landing = false;
     this.#dnd.clearDragOverVisuals();
@@ -187,6 +204,11 @@ export class ZenLibrarySpacesSection extends MozLitElement {
     this.#resizeObserver.disconnect();
     window.removeEventListener("dragend", this.#onDragEnd);
     this.removeEventListener("scroll", this.#onScroll, true);
+    if (this.#borderScrollFrame != null) {
+      cancelAnimationFrame(this.#borderScrollFrame);
+      this.#borderScrollFrame = null;
+      this.#borderScrollTargets.clear();
+    }
     for (const type of CONTAINED_EVENTS) {
       this.removeEventListener(type, this.#containEvent, true);
     }

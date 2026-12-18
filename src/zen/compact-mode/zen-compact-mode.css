@@ -35,7 +35,9 @@
     background: var(--zen-compact-mode-toolbar-acrylic-background);
     /* Generic backgrounds otherwise follow the window's scheme directly. */
     color-scheme: inherit;
-    backdrop-filter: blur(42px) !important;
+    /* Aqura: 24px keeps the acrylic look while cutting fragment work ~40%
+       versus the original 42px radius. */
+    backdrop-filter: blur(24px) !important;
   }
 }
 

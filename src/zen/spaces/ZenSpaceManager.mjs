@@ -167,6 +167,10 @@ class nsZenWorkspaces {
       () => {
         this._pinnedTabsResizeObserver?.disconnect();
         this._pinnedTabsResizeObserver = null;
+        if (this.#queuedResize) {
+          window.cancelAnimationFrame(this.#queuedResize);
+          this.#queuedResize = 0;
+        }
         window.removeEventListener("resize", onWindowResize);
         this.ownerWindow = null;
       },
@@ -3086,6 +3090,10 @@ class nsZenWorkspaces {
 
   #queuedContainersUpdate = 0;
 
+  // Aqura: coalesce window-resize bursts (e.g. dragging a window edge) into
+  // one relayout per frame instead of one per resize event.
+  #queuedResize = 0;
+
   #updateAllTabsContainers(forAnimation) {
     this.onPinnedTabsResize(
       this.#allPinnedContainers().map(container => ({ target: container })),
@@ -3790,6 +3798,16 @@ class nsZenWorkspaces {
       !(!event || event.target === window) ||
       document.documentElement.hasAttribute("inDOMFullscreen")
     ) {
+      return;
+    }
+    // Aqura: coalesce resize-event bursts into one pass per animation frame.
+    // Direct calls (startup/restore) still run immediately.
+    if (event && !this.#queuedResize) {
+      const resizeEvent = event;
+      this.#queuedResize = window.requestAnimationFrame(() => {
+        this.#queuedResize = 0;
+        this.onWindowResize(resizeEvent);
+      });
       return;
     }
     gZenUIManager.updateTabsToolbar(!!event);
